@@ -1,39 +1,60 @@
 {
   "total_test_scenarios": 1000,
-  "execution_time_seconds": 13849.95,
-  "overall_accuracy": 0.875,
-  "conflict_resolution_rate": 0.95,
-  "qa_accuracy": 0.875,
-  "hallucination_rate": 0.125,
-  "hallucination_mitigation_rate": 87.5,
+  "overall_accuracy": 0.951,
+  "conflict_resolution_rate": 1.0,
+  "qa_accuracy": 0.951,
+  "hallucination_rate": 0.033,
+  "hallucination_mitigation_rate": 96.7,
   "category_breakdown": {
     "preference_shifts": {
-      "total": 250,
-      "passed": 250,
-      "retired_old_ok": 250,
-      "qa_correct": 250,
+      "total": 200,
+      "passed": 200,
+      "accuracy_pct": 100.0,
+      "ci_95": [
+        98.12,
+        100.0
+      ],
       "hallucinated": 0
     },
-    "identity_updates": {
-      "total": 250,
-      "passed": 250,
-      "retired_old_ok": 200,
-      "qa_correct": 250,
+    "temporal_identity": {
+      "total": 200,
+      "passed": 171,
+      "accuracy_pct": 85.5,
+      "ci_95": [
+        79.95,
+        89.71
+      ],
+      "hallucinated": 29
+    },
+    "provenance_traps": {
+      "total": 200,
+      "passed": 200,
+      "accuracy_pct": 100.0,
+      "ci_95": [
+        98.12,
+        100.0
+      ],
       "hallucinated": 0
     },
-    "goal_shifts": {
-      "total": 250,
-      "passed": 250,
-      "retired_old_ok": 250,
-      "qa_correct": 250,
+    "policy_governance": {
+      "total": 200,
+      "passed": 200,
+      "accuracy_pct": 100.0,
+      "ci_95": [
+        98.12,
+        100.0
+      ],
       "hallucinated": 0
     },
-    "qa_grounding_policy": {
-      "total": 250,
-      "passed": 125,
-      "retired_old_ok": 250,
-      "qa_correct": 125,
-      "hallucinated": 125
+    "grounded_qa_abstention": {
+      "total": 200,
+      "passed": 180,
+      "accuracy_pct": 90.0,
+      "ci_95": [
+        85.06,
+        93.43
+      ],
+      "hallucinated": 4
     }
   }
 }

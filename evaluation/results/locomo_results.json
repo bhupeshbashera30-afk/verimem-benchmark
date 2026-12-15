@@ -1,0 +1,298 @@
+{
+  "benchmark": "LoCoMo (Maharana et al., ACL 2024)",
+  "conversations": 10,
+  "total_qas": 1986,
+  "systems": {
+    "Baseline RAG Memory": {
+      "total_qas": 1986,
+      "answerable_total": 1540,
+      "adversarial_total": 446,
+      "recall_at_5_pct": 56.62,
+      "recall_at_5_ci_95": [
+        54.13,
+        59.08
+      ],
+      "mean_token_f1_pct": 9.86,
+      "adversarial_abstention_pct": 0.0,
+      "adversarial_abstention_ci_95": [
+        0.0,
+        0.85
+      ],
+      "adversarial_hallucination_pct": 100.0,
+      "overall_locomo_score_pct": 43.91,
+      "overall_ci_95": [
+        41.74,
+        46.1
+      ],
+      "avg_query_latency_ms": 0.284,
+      "category_breakdown": {
+        "1": {
+          "total": 282,
+          "recall_at_5_pct": 48.94,
+          "mean_f1_pct": 6.33,
+          "abstention_pct": null
+        },
+        "2": {
+          "total": 321,
+          "recall_at_5_pct": 64.49,
+          "mean_f1_pct": 10.24,
+          "abstention_pct": null
+        },
+        "3": {
+          "total": 96,
+          "recall_at_5_pct": 30.21,
+          "mean_f1_pct": 4.84,
+          "abstention_pct": null
+        },
+        "4": {
+          "total": 841,
+          "recall_at_5_pct": 59.22,
+          "mean_f1_pct": 11.48,
+          "abstention_pct": null
+        },
+        "5": {
+          "total": 446,
+          "recall_at_5_pct": null,
+          "mean_f1_pct": null,
+          "abstention_pct": 0.0
+        }
+      },
+      "mcnemar_vs_verimem": {
+        "chi2": 300.95,
+        "p_value": 2.049e-67
+      }
+    },
+    "MemGPT/Letta-style Baseline": {
+      "total_qas": 1986,
+      "answerable_total": 1540,
+      "adversarial_total": 446,
+      "recall_at_5_pct": 62.79,
+      "recall_at_5_ci_95": [
+        60.35,
+        65.17
+      ],
+      "mean_token_f1_pct": 10.61,
+      "adversarial_abstention_pct": 0.0,
+      "adversarial_abstention_ci_95": [
+        0.0,
+        0.85
+      ],
+      "adversarial_hallucination_pct": 100.0,
+      "overall_locomo_score_pct": 48.69,
+      "overall_ci_95": [
+        46.5,
+        50.89
+      ],
+      "avg_query_latency_ms": 0.373,
+      "category_breakdown": {
+        "1": {
+          "total": 282,
+          "recall_at_5_pct": 54.61,
+          "mean_f1_pct": 7.11,
+          "abstention_pct": null
+        },
+        "2": {
+          "total": 321,
+          "recall_at_5_pct": 71.03,
+          "mean_f1_pct": 10.76,
+          "abstention_pct": null
+        },
+        "3": {
+          "total": 96,
+          "recall_at_5_pct": 35.42,
+          "mean_f1_pct": 5.27,
+          "abstention_pct": null
+        },
+        "4": {
+          "total": 841,
+          "recall_at_5_pct": 65.52,
+          "mean_f1_pct": 12.33,
+          "abstention_pct": null
+        },
+        "5": {
+          "total": 446,
+          "recall_at_5_pct": null,
+          "mean_f1_pct": null,
+          "abstention_pct": 0.0
+        }
+      },
+      "mcnemar_vs_verimem": {
+        "chi2": 222.94,
+        "p_value": 2.064e-50
+      }
+    },
+    "Mem0-style Unverified Store": {
+      "total_qas": 1986,
+      "answerable_total": 1540,
+      "adversarial_total": 446,
+      "recall_at_5_pct": 62.79,
+      "recall_at_5_ci_95": [
+        60.35,
+        65.17
+      ],
+      "mean_token_f1_pct": 10.61,
+      "adversarial_abstention_pct": 0.0,
+      "adversarial_abstention_ci_95": [
+        0.0,
+        0.85
+      ],
+      "adversarial_hallucination_pct": 100.0,
+      "overall_locomo_score_pct": 48.69,
+      "overall_ci_95": [
+        46.5,
+        50.89
+      ],
+      "avg_query_latency_ms": 0.364,
+      "category_breakdown": {
+        "1": {
+          "total": 282,
+          "recall_at_5_pct": 54.61,
+          "mean_f1_pct": 7.11,
+          "abstention_pct": null
+        },
+        "2": {
+          "total": 321,
+          "recall_at_5_pct": 71.03,
+          "mean_f1_pct": 10.76,
+          "abstention_pct": null
+        },
+        "3": {
+          "total": 96,
+          "recall_at_5_pct": 35.42,
+          "mean_f1_pct": 5.27,
+          "abstention_pct": null
+        },
+        "4": {
+          "total": 841,
+          "recall_at_5_pct": 65.52,
+          "mean_f1_pct": 12.33,
+          "abstention_pct": null
+        },
+        "5": {
+          "total": 446,
+          "recall_at_5_pct": null,
+          "mean_f1_pct": null,
+          "abstention_pct": 0.0
+        }
+      },
+      "mcnemar_vs_verimem": {
+        "chi2": 222.94,
+        "p_value": 2.064e-50
+      }
+    },
+    "Zep-style Temporal Graph": {
+      "total_qas": 1986,
+      "answerable_total": 1540,
+      "adversarial_total": 446,
+      "recall_at_5_pct": 62.79,
+      "recall_at_5_ci_95": [
+        60.35,
+        65.17
+      ],
+      "mean_token_f1_pct": 10.61,
+      "adversarial_abstention_pct": 0.0,
+      "adversarial_abstention_ci_95": [
+        0.0,
+        0.85
+      ],
+      "adversarial_hallucination_pct": 100.0,
+      "overall_locomo_score_pct": 48.69,
+      "overall_ci_95": [
+        46.5,
+        50.89
+      ],
+      "avg_query_latency_ms": 0.352,
+      "category_breakdown": {
+        "1": {
+          "total": 282,
+          "recall_at_5_pct": 54.61,
+          "mean_f1_pct": 7.11,
+          "abstention_pct": null
+        },
+        "2": {
+          "total": 321,
+          "recall_at_5_pct": 71.03,
+          "mean_f1_pct": 10.76,
+          "abstention_pct": null
+        },
+        "3": {
+          "total": 96,
+          "recall_at_5_pct": 35.42,
+          "mean_f1_pct": 5.27,
+          "abstention_pct": null
+        },
+        "4": {
+          "total": 841,
+          "recall_at_5_pct": 65.52,
+          "mean_f1_pct": 12.33,
+          "abstention_pct": null
+        },
+        "5": {
+          "total": 446,
+          "recall_at_5_pct": null,
+          "mean_f1_pct": null,
+          "abstention_pct": 0.0
+        }
+      },
+      "mcnemar_vs_verimem": {
+        "chi2": 222.94,
+        "p_value": 2.064e-50
+      }
+    },
+    "VeriMem (Complete)": {
+      "total_qas": 1986,
+      "answerable_total": 1540,
+      "adversarial_total": 446,
+      "recall_at_5_pct": 62.99,
+      "recall_at_5_ci_95": [
+        60.55,
+        65.36
+      ],
+      "mean_token_f1_pct": 16.6,
+      "adversarial_abstention_pct": 65.92,
+      "adversarial_abstention_ci_95": [
+        61.4,
+        70.17
+      ],
+      "adversarial_hallucination_pct": 34.08,
+      "overall_locomo_score_pct": 63.65,
+      "overall_ci_95": [
+        61.51,
+        65.73
+      ],
+      "avg_query_latency_ms": 6.37,
+      "category_breakdown": {
+        "1": {
+          "total": 282,
+          "recall_at_5_pct": 53.55,
+          "mean_f1_pct": 8.05,
+          "abstention_pct": null
+        },
+        "2": {
+          "total": 321,
+          "recall_at_5_pct": 69.78,
+          "mean_f1_pct": 29.46,
+          "abstention_pct": null
+        },
+        "3": {
+          "total": 96,
+          "recall_at_5_pct": 34.38,
+          "mean_f1_pct": 5.85,
+          "abstention_pct": null
+        },
+        "4": {
+          "total": 841,
+          "recall_at_5_pct": 66.83,
+          "mean_f1_pct": 15.79,
+          "abstention_pct": null
+        },
+        "5": {
+          "total": 446,
+          "recall_at_5_pct": null,
+          "mean_f1_pct": null,
+          "abstention_pct": 65.92
+        }
+      }
+    }
+  }
+}

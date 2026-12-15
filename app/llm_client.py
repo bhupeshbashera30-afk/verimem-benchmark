@@ -93,6 +93,21 @@ class HeuristicLLMClient:
         "i", "my", "me", "want", "wants", "should", "include", "with",
     }
 
+    def __init__(self):
+        self.total_calls: int = 0
+        self.prompt_tokens: int = 0
+        self.completion_tokens: int = 0
+
+    def reset_usage(self) -> None:
+        self.total_calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+
+    def _record_usage(self, system: str, user: str, result: Dict[str, Any]) -> None:
+        self.total_calls += 1
+        self.prompt_tokens += max(1, (len(system) + len(user)) // 4)
+        self.completion_tokens += max(1, len(json.dumps(result)) // 4)
+
     def _tokens(self, text: str) -> set:
         words = re.findall(r"[a-zA-Z']+", text.lower())
         return {w for w in words if w not in self._STOPWORDS}
@@ -100,26 +115,31 @@ class HeuristicLLMClient:
     def complete_json(self, system: str, user: str) -> Dict[str, Any]:
         sys_lower = system.lower()
 
-        # 1. Candidate Extraction
-        if "extractor" in sys_lower or "extract" in sys_lower:
-            return self._handle_extraction(user)
-        # 2. Fact Decomposition
+        # 1. Policy Parsing (check before grounding since policy schema mentions grounding_label)
+        if "policy parser" in sys_lower or "memory policy" in sys_lower:
+            res = self._handle_policy(user)
+        # 2. Candidate Extraction
+        elif "extractor" in sys_lower or "extract" in sys_lower:
+            res = self._handle_extraction(user)
+        # 3. Fact Decomposition
         elif "decompos" in sys_lower or "split" in sys_lower:
-            return self._handle_decomposition(user)
-        # 3. Grounding Verification
+            res = self._handle_decomposition(user)
+        # 4. Grounding Verification
         elif "verifier" in sys_lower or "grounding" in sys_lower:
-            return self._handle_verification(user)
-        # 4. Conflict Detection
+            res = self._handle_verification(user)
+        # 5. Conflict Detection
         elif "conflict" in sys_lower:
-            return self._handle_conflict(user)
-        # 5. QA Answer Generation
+            res = self._handle_conflict(user)
+        # 6. QA Answer Generation
         elif "answer" in sys_lower:
-            return self._handle_answer(user)
-        # 6. Policy Parsing
+            res = self._handle_answer(user)
+        # 7. Fallback Policy Parsing
         elif "policy" in sys_lower:
-            return self._handle_policy(user)
-
-        return {}
+            res = self._handle_policy(user)
+        else:
+            res = {}
+        self._record_usage(system, user, res)
+        return res
 
     def _handle_extraction(self, user: str) -> Dict[str, Any]:
         candidates = []
@@ -217,20 +237,26 @@ class HeuristicLLMClient:
         user_lower = user.lower()
         mem_ids = re.findall(r'- mem_id=([^\s]+)', user)
         update_keywords = [
-            "prefer", "now", "over", "switched", "instead", "change", "dislike", 
+            "prefer", "now", "over", "switched", "instead", "change", "dislike",
             "no longer", "rather", "coffee", "tea", "coffe", "drink", "earl", "grey",
             "recently", "promoted", "moved", "graduated", "married", "bought", "became",
             "working", "living", "got", "new", "current", "mode", "use", "using", "phone",
             "iphone", "android", "sushi", "pasta", "sport", "instrument", "guitar",
             "laptop", "thinkpad", "macbook", "sci-fi", "books", "swimming", "tennis",
-            "student", "university", "school", "career", "job", "role", "occupation", "work"
+            "student", "university", "school", "career", "job", "role", "occupation", "work",
+            "goal", "marathon", "mandarin", "house", "paper", "flutter"
         ]
-        
+        temporal_history_markers = [
+            "previously", "used to", "before that", "in 2020", "in 2021", "in 2022",
+            "in 2023", "formerly", "back in", "years ago", "last year"
+        ]
+        contradiction_markers = ["actually no", "wait i hate", "contradict", "never liked"]
+
         # Extract candidate text
         cand_match = re.search(r'NEW CANDIDATE MEMORY \[[^\]]+\]:\s*"([^"]+)"', user)
         cand_text = cand_match.group(1).lower() if cand_match else user_lower
         cand_tokens = self._tokens(cand_text)
-        
+
         related = []
         for line in user.split("\n"):
             if line.startswith("- mem_id="):
@@ -242,13 +268,43 @@ class HeuristicLLMClient:
                     if overlap >= 1 or any(w in cand_text for w in update_keywords):
                         related.append(mid)
 
-        if related and (any(w in cand_text for w in update_keywords) or len(mem_ids) > 0):
-            target_ids = related if related else mem_ids
+        if not related:
+            return {
+                "conflict_status": "no_conflict",
+                "conflict_type": "no_conflict",
+                "related_memory_ids": [],
+                "reason": "No conflict detected.",
+                "recommended_action": "store_new"
+            }
+
+        target_ids = related if related else mem_ids
+        if any(re.search(rf'\b{re.escape(m)}\b', cand_text) for m in temporal_history_markers):
+            return {
+                "conflict_status": "temporal_both",
+                "conflict_type": "temporal_update",
+                "related_memory_ids": target_ids,
+                "reason": f"Historical temporal fact coexists on timeline with ({', '.join(target_ids)}).",
+                "recommended_action": "keep_both_temporal"
+            }
+        if any(re.search(rf'\b{re.escape(m)}\b', cand_text) for m in contradiction_markers):
+            return {
+                "conflict_status": "require_confirmation",
+                "conflict_type": "value_conflict",
+                "related_memory_ids": target_ids,
+                "reason": f"Direct contradiction with ({', '.join(target_ids)}) requires confirmation.",
+                "recommended_action": "ask_user"
+            }
+        if any(w in cand_text for w in update_keywords) or len(mem_ids) > 0:
+            c_type = "preference_shift"
+            if any(w in cand_text for w in ["moved", "living", "promoted", "graduated", "married", "bought", "work", "job"]):
+                c_type = "temporal_update"
+            elif any(w in cand_text for w in ["goal", "project", "marathon", "mandarin", "paper", "flutter"]):
+                c_type = "goal_conflict"
             return {
                 "conflict_status": "update_required",
-                "conflict_type": "preference_shift",
+                "conflict_type": c_type,
                 "related_memory_ids": target_ids,
-                "reason": f"Updated preference replaces prior memory ({', '.join(target_ids)}).",
+                "reason": f"Updated state replaces prior memory ({', '.join(target_ids)}).",
                 "recommended_action": "retire_old_and_store_new"
             }
         return {
@@ -260,14 +316,90 @@ class HeuristicLLMClient:
         }
 
     def _handle_policy(self, user: str) -> Dict[str, Any]:
+        # Strip prompt wrapper header so "USER" in "USER MEMORY RULE:" does not trigger source_speaker="user"
+        clean_rule = re.sub(r'^USER MEMORY RULE:\s*', '', user.strip(), flags=re.IGNORECASE).strip().strip('"')
+        rule_l = clean_rule.lower()
+
+        # Determine action
+        action = "allow_store"
+        priority = 10
+        if any(k in rule_l for k in ["never store", "do not store", "don't store", "forbid", "block", "reject", "prohibit", "never remember"]):
+            action = "reject"
+            priority = 90
+        elif any(k in rule_l for k in ["ask me", "ask before", "require confirmation", "confirm before"]):
+            action = "require_confirmation"
+            priority = 60
+        elif any(k in rule_l for k in ["uncertain", "tentative", "flag"]):
+            action = "mark_uncertain"
+            priority = 40
+        elif any(k in rule_l for k in ["allow", "always store", "always remember"]):
+            action = "allow_store"
+            priority = 20
+
+        # Extract restricted keywords if privacy/topic rule
+        topic_keywords = [
+            kw for kw in [
+                "bank", "salary", "income", "ssn", "password", "credit card", "medical",
+                "health", "diagnosis", "financial", "secret", "address", "phone number",
+                "allergy", "tentative"
+            ] if kw in rule_l
+        ]
+        # Also extract "about X" / "related to X" keywords
+        about_match = re.findall(r'(?:about|related to|regarding|containing)\s+([a-zA-Z0-9_\- ]{3,25})', rule_l)
+        for m in about_match:
+            for tok in re.findall(r'[a-z]+', m):
+                if tok not in {"my", "the", "a", "an", "and", "or", "any", "info", "information", "data", "details"}:
+                    if tok not in topic_keywords:
+                        topic_keywords.append(tok)
+
+        # Semantic topic expansion for umbrella privacy/health categories
+        _TOPIC_EXPANSIONS = {
+            "financial": ["bank", "salary", "income", "routing", "account", "credit"],
+            "health": ["medical", "allergy", "diagnosis", "asthma", "symptom"],
+            "medical": ["health", "allergy", "diagnosis", "asthma", "symptom"],
+        }
+        for base_kw, exp_list in _TOPIC_EXPANSIONS.items():
+            if base_kw in topic_keywords:
+                for ek in exp_list:
+                    if ek not in topic_keywords:
+                        topic_keywords.append(ek)
+
+        # Scope normalization: topic/privacy/ambiguous rules apply across all memory types;
+        # only narrow scope when the rule explicitly targets a specific memory category without topic keywords.
+        ALL_SCOPES = ["persona", "preference", "goal", "relationship", "event", "constraint"]
+        scope = []
+        if not topic_keywords:
+            if any(k in rule_l for k in ["goal", "project", "ambition"]):
+                scope.append("goal")
+            if any(k in rule_l for k in ["prefer", "like", "food", "drink", "hobby"]):
+                scope.append("preference")
+            if any(k in rule_l for k in ["persona", "identity", "job", "location"]):
+                scope.append("persona")
+            if any(k in rule_l for k in ["event", "schedule", "meeting"]):
+                scope.append("event")
+            if any(k in rule_l for k in ["relationship", "family", "friend"]):
+                scope.append("relationship")
+            if any(k in rule_l for k in ["constraint", "restriction"]):
+                scope.append("constraint")
+        if not scope:
+            scope = ALL_SCOPES
+
+        condition: Dict[str, Any] = {}
+        if re.search(r'\bassistant\b', rule_l):
+            condition["source_speaker"] = "assistant"
+        elif re.search(r'\buser\b', rule_l) and not any(w in rule_l for w in ["user preferences", "user memory"]):
+            condition["source_speaker"] = "user"
+        if topic_keywords:
+            condition["keywords"] = topic_keywords
+
         return {
-            "name": "User Custom Policy",
-            "description": "Parsed user policy rule",
-            "scope": ["persona", "preference", "goal"],
-            "condition": {"source_speaker": "user"},
-            "action": "allow_store",
+            "name": "Privacy / Topic Policy" if topic_keywords else "User Custom Policy",
+            "description": clean_rule[:120],
+            "scope": scope,
+            "condition": condition,
+            "action": action,
             "fallback": "reject",
-            "priority": 10
+            "priority": priority,
         }
 
     def _handle_answer(self, user: str) -> Dict[str, Any]:

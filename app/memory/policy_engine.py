@@ -100,18 +100,43 @@ class PolicyEngine:
         policies: List[PolicyRule],
     ) -> PolicyAction:
         active_policies = [p for p in policies if p.active and p.compiled_policy.active]
-        active_policies.sort(key=lambda p: p.compiled_policy.priority, reverse=True)
+        # Deterministic precedence: higher priority first; on tie, stricter actions (reject > require_confirmation > mark_uncertain > allow_store)
+        _ACTION_SEVERITY = {
+            PolicyAction.REJECT: 4,
+            PolicyAction.REDACT_SENSITIVE: 4,
+            PolicyAction.REQUIRE_CONFIRMATION: 3,
+            PolicyAction.MARK_UNCERTAIN: 2,
+            PolicyAction.RETIRE_OLD: 1,
+            PolicyAction.KEEP_BOTH_TEMPORAL: 1,
+            PolicyAction.EXPIRE_AFTER: 1,
+            PolicyAction.ALLOW_STORE: 0,
+        }
+        active_policies.sort(
+            key=lambda p: (p.compiled_policy.priority, _ACTION_SEVERITY.get(p.compiled_policy.action, 0)),
+            reverse=True,
+        )
+
+        cand_lower = candidate.memory_text.lower()
 
         for p in active_policies:
             cp = p.compiled_policy
-            if cp.scope and candidate.memory_type not in cp.scope:
+            cond = cp.condition
+            req_keywords = cond.get("keywords")
+
+            # Scope normalization: keyword/topic policies apply across all memory types;
+            # category-only policies filter by cp.scope.
+            if not req_keywords and cp.scope and candidate.memory_type not in cp.scope:
                 continue
 
-            cond = cp.condition
             # Check source speaker condition
             req_speaker = cond.get("source_speaker")
             if req_speaker and candidate.source_speaker.value != req_speaker:
                 continue
+
+            # Check keyword / topic restriction condition
+            if req_keywords:
+                if not any(kw.lower() in cand_lower for kw in req_keywords):
+                    continue
 
             # Check grounding label condition
             req_labels = cond.get("grounding_label")
